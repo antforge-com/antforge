@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AntForge - HR Management System</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 500: '#f97316', 600: '#ea580c', 900: '#1a1a1a' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Mobile Sidebar Transition */
+        .sidebar-open { transform: translateX(0) !important; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans h-screen overflow-hidden selection:bg-brand-200">
+
+    <!-- ================= LOGIN SCREEN ================= -->
+    <div id="login-screen" class="fixed inset-0 bg-gray-900 z-50 flex items-center justify-center fade-in px-4">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-2 bg-brand-500"></div>
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-brand-100 text-brand-600 rounded-lg flex items-center justify-center text-3xl mx-auto mb-4 shadow-lg">
+                    <i class="fa-solid fa-anvil"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800">AntForge Portal</h2>
+                <p class="text-gray-500">Secure Employee Login</p>
+            </div>
+            
+            <form onsubmit="handleLogin(event)" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-envelope absolute left-3 top-3.5 text-gray-400"></i>
+                        <input type="email" id="login-email" class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none transition-shadow" placeholder="Enter email..." required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3 top-3.5 text-gray-400"></i>
+                        <input type="password" id="login-pass" class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none transition-shadow" placeholder="Enter password..." required>
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 rounded-lg transition-all shadow-lg active:scale-95 transform">
+                    Login <i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+            </form>
+            
+            <div class="mt-6 text-center text-xs text-gray-400 bg-gray-50 p-3 rounded border border-gray-200">
+                <p><b>Default Admin:</b> admin@antforge.com / admin123</p>
+                <p class="mt-1">Login as Admin to create more users.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MAIN APP ================= -->
+    <div id="main-app" class="hidden h-screen flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- Mobile Header -->
+        <div class="md:hidden bg-gray-900 text-white p-4 flex justify-between items-center shrink-0 z-40 shadow-md">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-brand-500 rounded flex items-center justify-center shadow-lg">
+                    <i class="fa-solid fa-anvil"></i>
+                </div>
+                <span class="font-bold tracking-wide">AntForge</span>
+            </div>
+            <button onclick="toggleSidebar()" class="text-gray-300 hover:text-white focus:outline-none">
+                <i class="fa-solid fa-bars text-2xl"></i>
+            </button>
+        </div>
+
+        <!-- Mobile Overlay -->
+        <div id="mobile-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden backdrop-blur-sm transition-opacity"></div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-gray-900 text-white flex flex-col transform -translate-x-full transition-transform duration-300 md:translate-x-0 md:relative md:flex shadow-2xl md:shadow-none">
+            <!-- Desktop Logo Area -->
+            <div class="hidden md:flex p-6 items-center gap-3 border-b border-gray-800">
+                <div class="w-8 h-8 bg-brand-500 rounded flex items-center justify-center shadow-orange-500/50 shadow-lg">
+                    <i class="fa-solid fa-anvil"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold tracking-wide">AntForge</h1>
+                    <p class="text-[10px] text-brand-500 uppercase tracking-wider" id="role-badge">EMPLOYEE</p>
+                </div>
+            </div>
+
+            <!-- Mobile User Info (Shown at top of drawer on mobile) -->
+            <div class="md:hidden p-6 bg-gray-800 border-b border-gray-700">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gray-600 rounded-full flex items-center justify-center font-bold text-lg" id="mobile-avatar">U</div>
+                    <div>
+                        <p class="font-semibold text-white" id="mobile-username">User</p>
+                        <p class="text-xs text-brand-500 uppercase" id="mobile-role">Employee</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+                <button onclick="showSection('dashboard'); toggleSidebar(false)" class="nav-btn active w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition-colors bg-brand-600">
+                    <i class="fa-solid fa-table-columns w-5"></i> Dashboard
+                </button>
+                
+                <!-- Employee Only Links -->
+                <div class="employee-only hidden space-y-2">
+                    <button onclick="showSection('worklog'); toggleSidebar(false)" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition-colors text-gray-400">
+                        <i class="fa-solid fa-list-check w-5"></i> My Work Log
+                    </button>
+                    <button onclick="showSection('leave'); toggleSidebar(false)" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition-colors text-gray-400">
+                        <i class="fa-solid fa-paper-plane w-5"></i> Apply Leave
+                    </button>
+                </div>
+
+                <!-- Admin Only Links -->
+                <div class="admin-only hidden space-y-2">
+                    <div class="pt-4 pb-2 pl-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Admin Controls</div>
+                    <button onclick="showSection('admin-team'); toggleSidebar(false)" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition-colors text-gray-400">
+                        <i class="fa-solid fa-users-gear w-5"></i> Manage Employees
+                    </button>
+                    <button onclick="showSection('admin-leaves'); toggleSidebar(false)" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition-colors text-gray-400">
+                        <i class="fa-solid fa-clipboard-check w-5"></i> Leave Requests
+                    </button>
+                    <button onclick="showSection('admin-all-work'); toggleSidebar(false)" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-800 transition-colors text-gray-400">
+                        <i class="fa-solid fa-briefcase w-5"></i> All Work Logs
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Footer (Desktop) -->
+            <div class="p-4 border-t border-gray-800 hidden md:block">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-gray-700 rounded-full flex items-center justify-center font-bold text-sm" id="user-avatar">U</div>
+                        <div class="overflow-hidden">
+                            <p class="text-sm font-semibold truncate w-24" id="user-name">User</p>
+                            <p class="text-xs text-green-400">● Online</p>
+                        </div>
+                    </div>
+                    <button onclick="logout()" class="text-gray-400 hover:text-red-400 transition-colors" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
+                </div>
+            </div>
+
+            <!-- Footer (Mobile Logout) -->
+            <div class="p-4 border-t border-gray-800 md:hidden">
+                 <button onclick="logout()" class="w-full flex items-center justify-center gap-2 bg-gray-800 py-2 rounded text-red-400 hover:bg-gray-700">
+                    <i class="fa-solid fa-right-from-bracket"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Content -->
+        <main class="flex-1 flex flex-col relative bg-gray-50 h-full overflow-hidden">
+            <!-- Desktop Header -->
+            <header class="hidden md:flex bg-white h-16 border-b items-center justify-between px-8 shadow-sm z-10 shrink-0">
+                <h2 id="page-title" class="text-xl font-bold text-gray-800">Dashboard</h2>
+                <div class="text-right">
+                    <p id="clock-time" class="text-lg font-bold text-brand-600 font-mono">00:00:00</p>
+                    <p class="text-xs text-gray-400" id="current-date">Loading...</p>
+                </div>
+            </header>
+
+            <!-- Mobile Page Title Bar -->
+            <div class="md:hidden bg-white p-4 border-b flex justify-between items-center shadow-sm shrink-0">
+                 <h2 id="mobile-page-title" class="text-lg font-bold text-gray-800">Dashboard</h2>
+                 <p id="mobile-clock" class="text-sm font-mono font-bold text-brand-600">00:00</p>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 md:p-6" id="content-area">
+                
+                <!-- === DASHBOARD (Common) === -->
+                <div id="dashboard-section" class="section fade-in space-y-6 pb-20">
+                    <!-- Admin Stats -->
+                    <div class="admin-only hidden grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+                        <div class="bg-gradient-to-br from-gray-900 to-gray-800 text-white p-6 rounded-xl shadow-lg">
+                            <h3 class="text-gray-400 text-sm font-medium mb-1">Total Employees</h3>
+                            <p class="text-3xl font-bold" id="admin-total-users">0</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                            <h3 class="text-gray-500 text-sm font-medium mb-1">Pending Leaves</h3>
+                            <p class="text-3xl font-bold text-orange-500" id="admin-pending-leaves">0</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                            <h3 class="text-gray-500 text-sm font-medium mb-1">Active Now (Working)</h3>
+                            <p class="text-3xl font-bold text-green-500" id="admin-active-users">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Employee Punch In -->
+                    <div class="employee-only bg-white p-6 md:p-8 rounded-xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-center gap-6 text-center md:text-left">
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-800 mb-1">Mark Attendance</h3>
+                            <p class="text-sm text-gray-500">Punch in starts your work timer.</p>
+                        </div>
+                        <div class="flex flex-col items-center md:items-end gap-3 w-full md:w-auto">
+                            <p id="timer-display" class="font-mono text-4xl font-bold text-gray-700 tracking-wider bg-gray-100 px-4 py-1 rounded-lg w-full md:w-auto text-center">00:00:00</p>
+                            <div class="flex gap-2 w-full md:w-auto">
+                                <button id="btn-punch-in" onclick="handlePunch(true)" class="flex-1 md:flex-none bg-brand-600 text-white px-6 py-3 rounded-lg hover:bg-brand-700 font-bold shadow-lg shadow-brand-500/30 transition-transform active:scale-95">
+                                    <i class="fa-solid fa-fingerprint mr-2"></i> PUNCH IN
+                                </button>
+                                <button id="btn-punch-out" onclick="handlePunch(false)" class="hidden flex-1 md:flex-none bg-red-500 text-white px-6 py-3 rounded-lg hover:bg-red-600 font-bold shadow-lg shadow-red-500/30 transition-transform active:scale-95">
+                                    <i class="fa-solid fa-power-off mr-2"></i> PUNCH OUT
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="mt-6">
+                        <h3 class="font-bold text-gray-700 mb-3">Updates</h3>
+                        <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded shadow-sm">
+                            <p class="font-bold text-blue-800 text-sm md:text-base">Welcome to AntForge Portal!</p>
+                            <p class="text-xs md:text-sm text-blue-700 mt-1">System updated with mobile support.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- === ADMIN: MANAGE TEAM === -->
+                <div id="admin-team-section" class="section hidden fade-in flex gap-6 flex-col lg:flex-row pb-20">
+                    <!-- Create User Form -->
+                    <div class="w-full lg:w-1/3 order-2 lg:order-1">
+                        <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                            <h3 class="text-lg font-bold mb-4 border-b pb-2">Add Employee</h3>
+                            <form onsubmit="createEmployee(event)" class="space-y-4">
+                                <div>
+                                    <label class="text-xs font-bold text-gray-500 uppercase">Full Name</label>
+                                    <input type="text" id="new-name" class="w-full border border-gray-300 rounded p-2 focus:border-brand-500 outline-none" required>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-bold text-gray-500 uppercase">Email</label>
+                                    <input type="email" id="new-email" class="w-full border border-gray-300 rounded p-2 focus:border-brand-500 outline-none" required>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-bold text-gray-500 uppercase">Password</label>
+                                    <input type="password" id="new-pass" class="w-full border border-gray-300 rounded p-2 focus:border-brand-500 outline-none" required>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-bold text-gray-500 uppercase">Role</label>
+                                    <select id="new-role" class="w-full border border-gray-300 rounded p-2 outline-none bg-white">
+                                        <option value="employee">Employee</option>
+                                        <option value="admin">Admin</option>
+                                    </select>
+                                </div>
+                                <button class="w-full bg-gray-900 text-white font-bold py-3 rounded hover:bg-gray-800 transition-colors">
+                                    <i class="fa-solid fa-plus mr-1"></i> Add User
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- User List -->
+                    <div class="w-full lg:w-2/3 order-1 lg:order-2">
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                            <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
+                                <h3 class="font-bold text-gray-700">Employees</h3>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm min-w-[600px]"> <!-- min-w forces scroll on small screens -->
+                                    <thead class="bg-gray-50 border-b text-xs uppercase text-gray-500">
+                                        <tr><th class="p-4">User Info</th><th class="p-4">Role</th><th class="p-4">Status</th><th class="p-4">Action</th></tr>
+                                    </thead>
+                                    <tbody id="admin-users-list">
+                                        <!-- Users JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- === EMPLOYEE: WORK LOG === -->
+                <div id="worklog-section" class="section hidden fade-in space-y-6 pb-20">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-bold text-xl">Daily Tasks</h3>
+                        <button onclick="openTaskModal()" class="bg-gray-900 text-white px-4 py-2 rounded text-sm hover:bg-gray-700 shadow-lg">
+                            <i class="fa-solid fa-plus mr-1"></i> Add
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm min-w-[500px]">
+                                <thead class="bg-gray-50 border-b">
+                                    <tr><th class="p-3">Project</th><th class="p-3">Desc</th><th class="p-3">Hours</th><th class="p-3">Status</th></tr>
+                                </thead>
+                                <tbody id="my-tasks-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- === EMPLOYEE: APPLY LEAVE === -->
+                <div id="leave-section" class="section hidden fade-in max-w-xl mx-auto pb-20">
+                    <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 border border-gray-200">
+                        <h3 class="text-xl font-bold mb-6 border-b pb-2">Apply for Leave</h3>
+                        <form onsubmit="submitLeave(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Leave Type</label>
+                                <select id="leave-type" class="w-full border rounded p-3 bg-gray-50"><option>Sick Leave</option><option>Casual Leave</option><option>Urgent</option></select>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div><label class="block text-sm font-medium mb-1">From</label><input type="date" id="leave-from" required class="w-full border rounded p-3"></div>
+                                <div><label class="block text-sm font-medium mb-1">To</label><input type="date" id="leave-to" required class="w-full border rounded p-3"></div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Reason</label>
+                                <textarea id="leave-reason" required class="w-full border rounded p-3" rows="3"></textarea>
+                            </div>
+                            <button type="submit" class="w-full bg-brand-600 text-white font-bold py-3 rounded hover:bg-brand-700 shadow-md">Submit Request</button>
+                        </form>
+                        
+                        <div class="mt-8">
+                            <h4 class="font-bold text-gray-700 mb-2">My History</h4>
+                            <div class="bg-gray-50 rounded border p-2 h-40 overflow-y-auto">
+                                <table class="w-full text-xs text-left">
+                                    <tbody id="my-leaves-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- === ADMIN: LEAVE MANAGEMENT === -->
+                <div id="admin-leaves-section" class="section hidden fade-in space-y-6 pb-20">
+                    <h3 class="font-bold text-xl">Leave Approvals</h3>
+                    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm min-w-[700px]">
+                                <thead class="bg-gray-50 border-b uppercase text-xs text-gray-500">
+                                    <tr><th class="p-4">Employee</th><th class="p-4">Type</th><th class="p-4">Dates</th><th class="p-4">Reason</th><th class="p-4">Status</th><th class="p-4">Action</th></tr>
+                                </thead>
+                                <tbody id="admin-leaves-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- === ADMIN: ALL WORK LOGS === -->
+                <div id="admin-all-work-section" class="section hidden fade-in space-y-6 pb-20">
+                    <h3 class="font-bold text-xl">Global Work Report</h3>
+                    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm min-w-[600px]">
+                                <thead class="bg-gray-50 border-b uppercase text-xs text-gray-500">
+                                    <tr><th class="p-4">Employee</th><th class="p-4">Date</th><th class="p-4">Project</th><th class="p-4">Hours</th><th class="p-4">Status</th></tr>
+                                </thead>
+                                <tbody id="admin-tasks-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Task Modal -->
+    <div id="task-modal" class="fixed inset-0 bg-black/60 hidden z-50 flex items-center justify-center backdrop-blur-sm px-4">
+        <div class="bg-white p-6 rounded-xl w-full max-w-sm shadow-2xl transform transition-all scale-100">
+            <h3 class="font-bold text-lg mb-4">Add Task Update</h3>
+            <form onsubmit="saveTask(event)" class="space-y-3">
+                <input type="text" id="t-proj" placeholder="Project Name" class="w-full border p-3 rounded outline-none focus:border-brand-500" required>
+                <input type="text" id="t-desc" placeholder="What did you do?" class="w-full border p-3 rounded outline-none focus:border-brand-500" required>
+                <input type="number" id="t-hrs" placeholder="Hours Spent" class="w-full border p-3 rounded outline-none focus:border-brand-500" required>
+                <button class="w-full bg-brand-600 text-white py-3 rounded font-bold hover:bg-brand-700">Save Entry</button>
+                <button type="button" onclick="document.getElementById('task-modal').classList.add('hidden')" class="w-full text-gray-500 mt-2 text-sm hover:text-gray-700 py-2">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- DATABASE KEYS ---
+        const DB = {
+            USERS: 'ant_users_v2',
+            TASKS: 'ant_tasks',
+            LEAVES: 'ant_leaves',
+            SESSION: 'ant_session',
+            PUNCH: 'ant_punch_'
+        };
+
+        let currentUser = null;
+        let timerInt = null;
+        let startTime = null;
+
+        // --- UI HELPERS ---
+        function toggleSidebar(forceOpen = null) {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            
+            if (forceOpen !== null) {
+                if(forceOpen) {
+                    sidebar.classList.add('sidebar-open');
+                    overlay.classList.remove('hidden');
+                } else {
+                    sidebar.classList.remove('sidebar-open');
+                    overlay.classList.add('hidden');
+                }
+                return;
+            }
+
+            // Toggle
+            if (sidebar.classList.contains('sidebar-open')) {
+                sidebar.classList.remove('sidebar-open');
+                overlay.classList.add('hidden');
+            } else {
+                sidebar.classList.add('sidebar-open');
+                overlay.classList.remove('hidden');
+            }
+        }
+
+        // --- INITIAL DATA SEEDING ---
+        function initDB() {
+            const users = JSON.parse(localStorage.getItem(DB.USERS));
+            if (!users || users.length === 0) {
+                const initialUsers = [
+                    { id: 1, name: 'System Admin', email: 'admin@antforge.com', pass: 'admin123', role: 'admin' },
+                    { id: 2, name: 'Rahul Sharma', email: 'user@antforge.com', pass: 'user123', role: 'employee' }
+                ];
+                localStorage.setItem(DB.USERS, JSON.stringify(initialUsers));
+            }
+        }
+
+        // --- AUTH ---
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-pass').value;
+            
+            const users = JSON.parse(localStorage.getItem(DB.USERS));
+            const user = users.find(u => u.email === email && u.pass === pass);
+
+            if (user) {
+                currentUser = user;
+                localStorage.setItem(DB.SESSION, JSON.stringify(user));
+                initApp();
+            } else {
+                alert("Invalid Email or Password!");
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem(DB.SESSION);
+            location.reload();
+        }
+
+        function initApp() {
+            initDB();
+            const session = localStorage.getItem(DB.SESSION);
+            if (!session) return;
+
+            currentUser = JSON.parse(session);
+            
+            // UI Switch
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            
+            // Set User Info (Desktop & Mobile)
+            document.getElementById('user-name').innerText = currentUser.name;
+            document.getElementById('mobile-username').innerText = currentUser.name;
+            
+            document.getElementById('user-avatar').innerText = currentUser.name.charAt(0);
+            document.getElementById('mobile-avatar').innerText = currentUser.name.charAt(0);
+            
+            document.getElementById('role-badge').innerText = currentUser.role.toUpperCase();
+            document.getElementById('mobile-role').innerText = currentUser.role.toUpperCase();
+            
+            document.getElementById('current-date').innerText = new Date().toLocaleDateString('en-US', { weekday:'long', day:'numeric', month:'long'});
+
+            // Role Based View
+            if (currentUser.role === 'admin') {
+                document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+                document.querySelectorAll('.employee-only').forEach(el => el.classList.add('hidden'));
+                showSection('admin-team'); 
+            } else {
+                document.querySelectorAll('.employee-only').forEach(el => el.classList.remove('hidden'));
+                document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden'));
+                showSection('dashboard'); 
+            }
+
+            loadData();
+            startClock();
+        }
+
+        // --- NAVIGATION ---
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(id + '-section').classList.remove('hidden');
+            
+            // Update Titles
+            const titles = {
+                'dashboard': 'Dashboard',
+                'worklog': 'Work Log',
+                'leave': 'Leave',
+                'admin-team': 'Employees',
+                'admin-leaves': 'Requests',
+                'admin-all-work': 'Reports'
+            };
+            document.getElementById('page-title').innerText = titles[id] || 'Dashboard';
+            document.getElementById('mobile-page-title').innerText = titles[id] || 'Dashboard';
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-600', 'text-white');
+                btn.classList.add('text-gray-400');
+            });
+            
+            const btns = document.querySelectorAll('.nav-btn');
+            for(let btn of btns) {
+                if(btn.getAttribute('onclick').includes(id)) {
+                    btn.classList.remove('text-gray-400');
+                    btn.classList.add('bg-brand-600', 'text-white');
+                }
+            }
+
+            if(id.includes('admin')) loadAdminData();
+            else loadEmployeeData();
+        }
+
+        // --- DATA LOADERS ---
+        function getStorage(key) { return JSON.parse(localStorage.getItem(key)) || []; }
+        function setStorage(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
+
+        // --- ADMIN: TEAM MANAGEMENT ---
+        function createEmployee(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-name').value;
+            const email = document.getElementById('new-email').value;
+            const pass = document.getElementById('new-pass').value;
+            const role = document.getElementById('new-role').value;
+
+            const users = getStorage(DB.USERS);
+            
+            if(users.some(u => u.email === email)) {
+                alert("User with this email already exists!");
+                return;
+            }
+
+            users.push({ id: Date.now(), name, email, pass, role });
+            setStorage(DB.USERS, users);
+            
+            e.target.reset();
+            alert("New Employee Added!");
+            loadAdminData();
+        }
+
+        function deleteUser(id) {
+            if(confirm("Are you sure? This user won't be able to login.")) {
+                let users = getStorage(DB.USERS);
+                users = users.filter(u => u.id !== id);
+                setStorage(DB.USERS, users);
+                loadAdminData();
+            }
+        }
+
+        function loadAdminData() {
+            const users = getStorage(DB.USERS);
+            const userList = document.getElementById('admin-users-list');
+            userList.innerHTML = '';
+            
+            let activeCount = 0;
+
+            users.forEach(u => {
+                const isWorking = localStorage.getItem(DB.PUNCH + u.email) ? true : false;
+                if(isWorking) activeCount++;
+
+                const statusBadge = isWorking 
+                    ? '<span class="text-green-600 bg-green-100 px-2 py-1 rounded text-xs font-bold">● Working</span>' 
+                    : '<span class="text-gray-400 bg-gray-100 px-2 py-1 rounded text-xs">○ Offline</span>';
+
+                const deleteBtn = u.role === 'admin' ? '' : 
+                    `<button onclick="deleteUser(${u.id})" class="text-red-400 hover:text-red-600"><i class="fa-solid fa-trash"></i></button>`;
+
+                userList.innerHTML += `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-4">
+                            <p class="font-bold text-gray-800">${u.name}</p>
+                            <p class="text-xs text-gray-500">${u.email}</p>
+                        </td>
+                        <td class="p-4 capitalize text-sm">${u.role}</td>
+                        <td class="p-4">${statusBadge}</td>
+                        <td class="p-4">${deleteBtn}</td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('admin-total-users').innerText = users.length;
+            document.getElementById('admin-active-users').innerText = activeCount;
+
+            const leaves = getStorage(DB.LEAVES);
+            document.getElementById('admin-pending-leaves').innerText = leaves.filter(l => l.status === 'Pending').length;
+            
+            const leaveBody = document.getElementById('admin-leaves-body');
+            leaveBody.innerHTML = '';
+            leaves.forEach(l => {
+                const actions = l.status === 'Pending' ? 
+                    `<button onclick="updateLeave(${l.id}, 'Approved')" class="text-green-600 font-bold mr-2">Approve</button>
+                     <button onclick="updateLeave(${l.id}, 'Rejected')" class="text-red-500">Reject</button>` : '-';
+                
+                const color = l.status === 'Approved' ? 'text-green-600' : l.status === 'Rejected' ? 'text-red-600' : 'text-orange-500';
+                
+                leaveBody.innerHTML += `<tr class="border-b hover:bg-gray-50"><td class="p-4 font-bold">${l.name}</td><td class="p-4">${l.type}</td><td class="p-4 text-xs">${l.from} to ${l.to}</td><td class="p-4 text-sm italic">"${l.reason}"</td><td class="p-4 font-bold ${color}">${l.status}</td><td class="p-4">${actions}</td></tr>`;
+            });
+
+            const tasks = getStorage(DB.TASKS);
+            const taskBody = document.getElementById('admin-tasks-body');
+            taskBody.innerHTML = '';
+            tasks.forEach(t => {
+                taskBody.innerHTML += `<tr class="border-b hover:bg-gray-50"><td class="p-4 font-medium">${t.name}</td><td class="p-4 text-gray-500">${t.date}</td><td class="p-4 font-bold text-brand-600">${t.project}</td><td class="p-4">${t.hours}h</td><td class="p-4 text-xs">${t.status}</td></tr>`;
+            });
+        }
+
+        function updateLeave(id, status) {
+            let leaves = getStorage(DB.LEAVES);
+            const idx = leaves.findIndex(l => l.id === id);
+            if(idx !== -1) {
+                leaves[idx].status = status;
+                setStorage(DB.LEAVES, leaves);
+                loadAdminData();
+            }
+        }
+
+        // --- EMPLOYEE LOGIC ---
+        function handlePunch(isPunchIn) {
+            const btnIn = document.getElementById('btn-punch-in');
+            const btnOut = document.getElementById('btn-punch-out');
+            
+            if (isPunchIn) {
+                startTime = Date.now();
+                localStorage.setItem(DB.PUNCH + currentUser.email, startTime);
+                btnIn.classList.add('hidden');
+                btnOut.classList.remove('hidden');
+                startTimerInt();
+            } else {
+                clearInterval(timerInt);
+                localStorage.removeItem(DB.PUNCH + currentUser.email);
+                btnIn.classList.remove('hidden');
+                btnOut.classList.add('hidden');
+                document.getElementById('timer-display').innerText = "00:00:00";
+                alert("Good work today! Logged out.");
+            }
+        }
+
+        function startTimerInt() {
+            if(timerInt) clearInterval(timerInt);
+            timerInt = setInterval(() => {
+                if(!startTime) return;
+                const diff = Date.now() - startTime;
+                const d = new Date(diff);
+                document.getElementById('timer-display').innerText = d.toISOString().substr(11, 8);
+            }, 1000);
+        }
+
+        function saveTask(e) {
+            e.preventDefault();
+            const tasks = getStorage(DB.TASKS);
+            tasks.unshift({
+                id: Date.now(),
+                email: currentUser.email,
+                name: currentUser.name,
+                project: document.getElementById('t-proj').value,
+                desc: document.getElementById('t-desc').value,
+                hours: document.getElementById('t-hrs').value,
+                status: 'Completed',
+                date: new Date().toLocaleDateString()
+            });
+            setStorage(DB.TASKS, tasks);
+            document.getElementById('task-modal').classList.add('hidden');
+            e.target.reset();
+            loadEmployeeData();
+        }
+
+        function submitLeave(e) {
+            e.preventDefault();
+            const leaves = getStorage(DB.LEAVES);
+            leaves.unshift({
+                id: Date.now(),
+                email: currentUser.email,
+                name: currentUser.name,
+                type: document.getElementById('leave-type').value,
+                from: document.getElementById('leave-from').value,
+                to: document.getElementById('leave-to').value,
+                reason: document.getElementById('leave-reason').value,
+                status: 'Pending',
+                requestDate: new Date().toLocaleDateString()
+            });
+            setStorage(DB.LEAVES, leaves);
+            alert("Sent to Admin!");
+            e.target.reset();
+            loadEmployeeData();
+        }
+
+        function loadEmployeeData() {
+            const myTasks = getStorage(DB.TASKS).filter(t => t.email === currentUser.email);
+            const taskBody = document.getElementById('my-tasks-body');
+            taskBody.innerHTML = '';
+            if(myTasks.length === 0) taskBody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-gray-400">No tasks today.</td></tr>';
+            myTasks.forEach(t => {
+                taskBody.innerHTML += `<tr class="border-b"><td class="p-3 font-bold text-brand-600">${t.project}</td><td class="p-3">${t.desc}</td><td class="p-3">${t.hours}h</td><td class="p-3"><span class="bg-green-100 text-green-600 px-2 py-1 rounded text-xs font-bold">Done</span></td></tr>`;
+            });
+
+            const myLeaves = getStorage(DB.LEAVES).filter(l => l.email === currentUser.email);
+            const leaveBody = document.getElementById('my-leaves-body');
+            leaveBody.innerHTML = '';
+            myLeaves.forEach(l => {
+                const color = l.status === 'Approved' ? 'text-green-600' : l.status === 'Rejected' ? 'text-red-600' : 'text-orange-500';
+                leaveBody.innerHTML += `<tr class="border-b"><td class="p-2">${l.type}</td><td class="p-2 font-bold ${color}">${l.status}</td></tr>`;
+            });
+
+            const savedStart = localStorage.getItem(DB.PUNCH + currentUser.email);
+            if (savedStart) {
+                startTime = parseInt(savedStart);
+                document.getElementById('btn-punch-in').classList.add('hidden');
+                document.getElementById('btn-punch-out').classList.remove('hidden');
+                startTimerInt();
+            }
+        }
+
+        function openTaskModal() { document.getElementById('task-modal').classList.remove('hidden'); }
+        function startClock() { 
+            setInterval(() => { 
+                const t = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                document.getElementById('clock-time').innerText = new Date().toLocaleTimeString();
+                if(document.getElementById('mobile-clock')) document.getElementById('mobile-clock').innerText = t;
+            }, 1000); 
+        }
+        
+        // --- RUN ---
+        window.onload = initApp;
+
+    </script>
+</body>
+</html>
